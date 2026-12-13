@@ -64,7 +64,7 @@ function vToday(){
  const logs7=L.flatMap(s=>s.logs).filter(l=>(M.today-pd(l.d))/864e5<=7).length;
  const yd=yday(),yMiss=MS.filter(m=>m.d===yd).length,hwMiss=L.filter(hw7).length,yAbs=L.filter(s=>s.att.some(a=>a.d===yd&&(a.st==='absent'||a.st==='late'))).length,unp=L.filter(s=>s.unpaid>0).length;
  const apn=AP?AP.appr.length+AP.fb.filter(f=>['held','drafted','in_review'].includes(f.status)).length:(M.appr||0);
- const who=st.who==='all'?'원장님':tn(st.who)+' 선생님';const isHQ=!LOCK;
+ const who=st.who==='all'?'원장님':tn(st.who)+' 선생님';const isHQ=!LOCK&&FEE;
  const todo=[
   A.length&&{h:'#students',f:'주의',n:A.length,t:`주의 학생 ${A.length}명 살펴보기`,s:`가장 급한 학생: ${A.slice(0,2).map(o=>o.s.n).join(', ')}`},
   MS.length&&{h:'#students',f:'기록 누락',n:MS.length,t:`빈 수업기록 ${MS.length}건 채우기`,s:'사라가 담당 선생님께 요청해요'},
@@ -86,15 +86,15 @@ function vToday(){
  <a class="kpi ${yMiss?'bad':''}" href="#students" data-f="어제 기록 누락"><b>${yMiss}</b><span>어제 기록 누락</span></a>
  <a class="kpi ${hwMiss?'bad':''}" href="#students" data-f="숙제 안 함"><b>${hwMiss}</b><span>숙제 안 함 (7일)</span></a>
  <a class="kpi ${yAbs?'bad':''}" href="#students" data-f="어제 결석·지각"><b>${yAbs}</b><span>어제 결석·지각</span></a>
- <a class="kpi ${unp?'bad':''}" href="#students" data-f="미납"><b>${unp}</b><span>미납</span></a>
+ ${FEE?`<a class="kpi ${unp?'bad':''}" href="#students" data-f="미납"><b>${unp}</b><span>미납</span></a>`:''}
  <a class="kpi ${apn?'bad':''}" href="#approve"><b>${apn}</b><span>승인 대기</span></a>
  <a class="kpi ${A.length?'bad':''}" href="#students" data-f="주의"><b>${A.length}</b><span>주의 학생</span></a></div></section>
  <div class="cols">
- <section class="panel" style="grid-column:span 2" id="attn"><h3>주의 학생 · 점수 높은 순</h3>${A.slice(0,10).map(o=>`<a class="row" href="#s-${o.s.id}"><b class="big" style="width:1.7em;color:var(--red)">${o.sc}</b><div class="main"><b>${esc(o.s.n)}</b> <span class="sub">${esc(o.s.g||'')} · ${esc(o.s.br==='none'?'담당 미정':tn(o.s.br))}</span><div>${o.why.map(w=>`<span class="pill">${esc(w)}</span>`).join('')}</div></div></a>`).join('')||empty('지금은 주의 학생이 없어요.')}${A.length>10?`<p><a href="#students" data-f="주의">전체 ${A.length}명 보기</a></p>`:''}<p class="note">점수: 빈 기록 2점씩(최대 6) · 결석 2점씩(2회부터) · 수강료 불일치 3 · 숙제·이해도·정답률·미납 3 · 담당 미확정 1 · 명단 확인 1. 3점 이상만 보여요.</p></section>
+ <section class="panel" style="grid-column:span 2" id="attn"><h3>주의 학생 · 점수 높은 순</h3>${A.slice(0,10).map(o=>`<a class="row" href="#s-${o.s.id}"><b class="big" style="width:1.7em;color:var(--red)">${o.sc}</b><div class="main"><b>${esc(o.s.n)}</b> <span class="sub">${esc(o.s.g||'')} · ${esc(o.s.br==='none'?'담당 미정':tn(o.s.br))}</span><div>${o.why.map(w=>`<span class="pill">${esc(w)}</span>`).join('')}</div></div></a>`).join('')||empty('지금은 주의 학생이 없어요.')}${A.length>10?`<p><a href="#students" data-f="주의">전체 ${A.length}명 보기</a></p>`:''}<p class="note">점수: 빈 기록 2점씩(최대 6) · 결석 2점씩(2회부터) · ${FEE?'수강료 불일치 3 · 숙제·이해도·정답률·미납 3':'숙제·이해도·정답률 3'} · 담당 미확정 1 · 명단 확인 1. 3점 이상만 보여요.</p></section>
  <section class="panel"><h3>오늘 수업 ${TD.length}건</h3>${TD.slice(0,10).map(o=>`<a class="row" href="#s-${o.s.id}"><b style="width:3.2em">${o.x.s}</b><div class="main"><b>${esc(o.s.n)}</b><div class="sub">${esc(o.x.course)} · ${o.x.m}분 · ${staffTxt(o.x)}</div></div></a>`).join('')||empty('오늘은 수업이 없어요.')}${TD.length>10?`<p><a href="#timetable">전체 보기</a></p>`:''}</section></div>
- ${isHQ&&st.who==='all'?`<section class="sec"><h2>분점(담당 선생님)별 비교</h2><p class="note">'주담당 선생님 = 분점'으로 가정했어요.</p>
- <div class="scroll"><table class="cmp stack"><thead><tr><th>분점</th><th>학생</th><th>주간 수업</th><th>주간 시간</th><th>출결률</th><th>수강료</th><th>주의</th><th>기록 누락</th><th>담당 미확정</th><th></th></tr></thead><tbody>
- ${brs.map(x=>`<tr><td><b>${esc(x.b==='none'?'담당 미정':tl(x.b))}</b></td><td class="num">${x.n}명</td><td class="num">${x.cls}칸</td><td class="num">${Math.round(x.min/60)}시간</td><td class="num">${x.ar}</td><td class="num">${x.fee?won(x.fee):'-'}</td><td class="num">${x.at?`<span class="pill r">${x.at}</span>`:0}</td><td class="num">${x.miss}</td><td><div style="display:flex;gap:8px;align-items:center"><div class="bar ${x.unc?'low':''}" style="flex:1"><i style="width:${x.cls?Math.round(x.unc/x.cls*100):0}%"></i></div>${x.unc}</div></td><td>${x.b!=='none'?`<button class="btn sm" data-who="${x.b}">분점 화면</button>`:''}</td></tr>`).join('')}
+ ${isHQ&&st.who==='all'?`<section class="sec"><h2>담당 선생님별 비교</h2><p class="note">학생은 시간이 가장 많은 주담당 선생님에게 묶었어요.</p>
+ <div class="scroll"><table class="cmp stack"><thead><tr><th>담당 선생님</th><th>학생</th><th>주간 수업</th><th>주간 시간</th><th>출결률</th><th>수강료</th><th>주의</th><th>기록 누락</th><th>담당 미확정</th><th></th></tr></thead><tbody>
+ ${brs.map(x=>`<tr><td><b>${esc(x.b==='none'?'담당 미정':tl(x.b))}</b></td><td class="num">${x.n}명</td><td class="num">${x.cls}칸</td><td class="num">${Math.round(x.min/60)}시간</td><td class="num">${x.ar}</td><td class="num">${x.fee?won(x.fee):'-'}</td><td class="num">${x.at?`<span class="pill r">${x.at}</span>`:0}</td><td class="num">${x.miss}</td><td><div style="display:flex;gap:8px;align-items:center"><div class="bar ${x.unc?'low':''}" style="flex:1"><i style="width:${x.cls?Math.round(x.unc/x.cls*100):0}%"></i></div>${x.unc}</div></td><td>${x.b!=='none'?`<button class="btn sm" data-who="${x.b}">선생님별 보기</button>`:''}</td></tr>`).join('')}
  </tbody></table></div></section>`:''}`;
 }
 function vStudents(){
@@ -102,7 +102,7 @@ function vStudents(){
  const fmz=feeMis(),AS={};attnList(L).forEach(o=>AS[o.s.id]=o.sc);const FL={'주의':s=>AS[s.id],'어제 기록 누락':s=>s.miss.some(m=>m.d===yday()),'숙제 안 함':hw7,'어제 결석·지각':s=>s.att.some(a=>a.d===yday()&&(a.st==='absent'||a.st==='late')),'미납':s=>s.unpaid>0,'위험':s=>s.flags.length,'기록 누락':s=>s.miss.length,'담당 미정':s=>s.slots.some(x=>!x.mainOk),'확인 필요':s=>s.rv||s.slots.some(x=>x.rv==='needs_review')};
  if(FL[st.f])L=L.filter(FL[st.f]);if(st.f==='주의')L.sort((a,b)=>AS[b.id]-AS[a.id]);
  return `<div class="shead"><h1>학생 ${scopeS().length}명</h1><input type="search" id="q" placeholder="이름이나 TW 번호" value="${esc(st.q)}" aria-label="학생 검색"></div>
- <div class="filters">${['전체',...Object.keys(FL)].map(c=>`<button class="chip ${st.f===c?'on':''}" data-f2="${c}">${c}</button>`).join('')}</div><p class="note">${L.length}명 표시</p>
+ <div class="filters">${['전체',...Object.keys(FL).filter(k=>FEE||k!=='미납')].map(c=>`<button class="chip ${st.f===c?'on':''}" data-f2="${c}">${c}</button>`).join('')}</div><p class="note">${L.length}명 표시</p>
  <div class="scroll"><table class="cmp stack"><thead><tr><th>이름</th><th>번호</th><th>학년</th><th>과정</th><th>주간</th><th>주담당</th><th>확인할 점</th></tr></thead><tbody>
  ${L.map(s=>`<tr><td><a href="#s-${s.id}"><b>${esc(s.n)}</b></a> <span class="sub">${esc(s.nn||'')}</span></td><td>${esc(s.c)}</td><td>${esc(s.g||'')}</td><td>${[...new Set(s.slots.map(x=>x.course))].map(c=>`<span class="pill">${esc(c)}</span>`).join('')}</td><td class="num">${s.slots.length}회 ${s.wmin}분</td><td>${esc(s.br==='none'?'미정':tl(s.br))}</td><td>${AS[s.id]?`<span class="pill r">주의 ${AS[s.id]}점</span>`:''}${flagP(s)}${s.miss.length?`<span class="pill r">기록 ${s.miss.length}건 빔</span>`:''}${s.slots.some(x=>!x.mainOk)?'<span class="pill">담당 미확정</span>':''}</td></tr>`).join('')}</tbody></table></div>`;
 }
@@ -111,14 +111,14 @@ function vStudent(id){
  const p=s.plan,units=p&&Array.isArray(p.units)?p.units:[];
  const sc=s.hw.filter(h=>h.sc!=null).slice(0,8).reverse();
  const att=['present','late','absent'].map(k=>s.att.filter(a=>a.st===k).length);
- return `<p><a href="#students">← 학생 목록</a></p><div class="shead"><div><h1>${esc(s.n)}</h1><div class="sub" style="margin-top:6px">${esc(s.c)} · ${esc(s.g||'')} ${esc(s.nn||'')} · 분점 ${esc(s.br==='none'?'미정':tl(s.br))}</div>${(()=>{const o=attn(s,feeMis());return o.sc>=3?`<p style="margin:8px 0 0"><span class="pill r">주의 ${o.sc}점</span> ${esc(o.why.join(', '))}</p>`:''})()}<div style="margin-top:6px">${flagP(s)}</div>${s.rn?`<p class="note">${esc(s.rn)}</p>`:''}</div></div>
+ return `<p><a href="#students">← 학생 목록</a></p><div class="shead"><div><h1>${esc(s.n)}</h1><div class="sub" style="margin-top:6px">${esc(s.c)} · ${esc(s.g||'')} ${esc(s.nn||'')} · 담당 ${esc(s.br==='none'?'미정':tl(s.br))}</div>${(()=>{const o=attn(s,feeMis());return o.sc>=3?`<p style="margin:8px 0 0"><span class="pill r">주의 ${o.sc}점</span> ${esc(o.why.join(', '))}</p>`:''})()}<div style="margin-top:6px">${flagP(s)}</div>${s.rn?`<p class="note">${esc(s.rn)}</p>`:''}</div></div>
  <div class="grid2">
  <section class="card"><h3>시간표 · 주 ${s.wmin}분</h3>${s.slots.map(x=>`<div class="row" style="min-height:0"><b style="width:2em">${WD[x.w]}</b><div class="main">${x.s}–${x.e} <span class="sub">${x.m}분 · ${esc(x.r||'')}</span><div class="sub">${esc(x.course)} · ${staffTxt(x)}${!x.mainOk&&x.main?` <button class="btn sm" data-sc="${x.id}|${x.main}|main">${esc(tn(x.main))} 담당 맞아요</button>`:''}</div>${x.rv==='needs_review'?`<div class="sub" style="color:var(--red)">확인: ${esc(x.note||'시간표 확인 필요')}</div>`:''}</div></div>`).join('')||empty('시간표가 없어요.')}<p class="note">이름 뒤 ?는 담당이 아직 확정되지 않았다는 뜻이에요.</p></section>
  <section class="card"><h3>학습계획${p?` · ${esc(p.tb)}`:''}</h3>${p?`<p>지금 <b>${esc(p.cu||'-')}</b>${p.tl?` · 목표 ${esc(p.tl)} ${esc(p.td||'')}`:''}</p>${units.map(u=>`<div class="urow"><span>${esc(u.name)}</span><div class="bar"><i style="width:${u.done_on?100:0}%"></i></div><span>${u.done_on?'완료':esc(u.planned_by?md(u.planned_by):'')}</span></div>`).join('')}`:empty('아직 학습계획이 없어요. 선생님이 단원 목록을 주시면 사라가 여기에 채워요.')}</section>
  <section class="card"><h3>숙제·학습지 점수</h3>${sc.length?`<div class="acc">${sc.map(h=>`<div><span>${Math.round(h.sc)}</span><i style="height:${Math.max(6,h.sc)}%"></i><span>${md(h.d)}</span></div>`).join('')}</div>`:empty('매쓰플랫 결과가 연결되면 날짜별 정답률이 여기 보여요.')}</section>
  <section class="card"><h3>출결 (6주)</h3>${s.att.length?`<p>출석 ${att[0]} · 지각 ${att[1]} · 결석 ${att[2]}</p>`:empty('출결 기록이 아직 없어요 (아이키즈 연결 전).')}</section>
  <section class="card"><h3>최근 수업기록</h3>${s.miss.slice(0,4).map(m=>`<div class="rec miss"><b>${md(m.d)}(${WD[m.x.w]}) ${esc(m.x.course)}</b> · 기록 없음<div class="sub">담당 ${esc(tl(m.x.main))}</div></div>`).join('')}${s.logs.slice(0,6).map(l=>`<div class="rec"><b>${md(l.d)}</b> <span class="sub">${esc(tn(l.t))}${l.u?` · 이해도 ${l.u}/5`:''}</span><div>${esc([l.p,l.ct].filter(Boolean).join(' — '))}</div>${l.cm?`<div class="sub">${esc(l.cm)}</div>`:''}${l.hw?`<div class="sub">숙제: ${esc(l.hw)}</div>`:''}</div>`).join('')||(!s.miss.length?empty('아직 기록이 없어요.'):'')}</section>
- <section class="card"><h3>결제</h3>${s.inv.length?s.inv.map(v=>`<div class="row" style="min-height:0"><div class="main">${esc(v.m.slice(0,7))}</div><b>${won(v.amt)}</b> <span class="pill ${s.unpaid&&v.st!=='paid'?'r':''}">${esc(v.st)}</span></div>`).join(''):empty('청구서 자료가 아직 없어요. 수강료 대조가 끝나면 여기 보여요.')}</section>
+ <section class="card" ${FEE?'':'hidden'}><h3>결제</h3>${s.inv.length?s.inv.map(v=>`<div class="row" style="min-height:0"><div class="main">${esc(v.m.slice(0,7))}</div><b>${won(v.amt)}</b> <span class="pill ${s.unpaid&&v.st!=='paid'?'r':''}">${esc(v.st)}</span></div>`).join(''):empty('청구서 자료가 아직 없어요. 수강료 대조가 끝나면 여기 보여요.')}</section>
  <section class="card" style="grid-column:1/-1"><h3>면담 메모</h3>${cnList(s.id)}
  <form class="cnf" data-cn="${s.id}"><div class="cnrow"><select name="ch" class="btn sm" aria-label="방법">${Object.entries(CH).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><input name="fu" placeholder="다음에 할 일 (없으면 비움)" aria-label="다음에 할 일"><input name="due" type="date" aria-label="언제까지"></div>
  <textarea name="sm" rows="3" placeholder="어떤 이야기를 했는지 한두 줄" aria-label="면담 내용"></textarea><button class="btn p" type="submit">메모 남기기</button></form></section></div>`;
@@ -150,8 +150,9 @@ function vTime(){
  return `<div class="shead"><h1>시간표</h1></div><div class="days">${[1,2,3,4,5,6,0].filter(w=>w&&1||cnt(0)).map(w=>`<button class="chip ${st.day===w?'on':''}" data-day="${w}">${WD[w]}${w===M.today.getDay()?'(오늘)':''} ${cnt(w)}</button>`).join('')}</div>
  <div class="tt" style="margin-top:12px">${Object.keys(by).sort().map(t=>`<div class="slot"><span class="time">${t}</span><div>${by[t].map(x=>`<a class="ch" href="#s-${x.sid}" style="border-color:${x.mainOk?'var(--sl)':'var(--red)'}"><b>${esc(M.S[x.sid].n)}</b><small>${esc(x.course)} · ${x.m}분 · ${esc(x.r||'')}</small><small>${staffTxt(x)}</small></a>`).join('')}</div></div>`).join('')||empty('이 날은 수업이 없어요.')}</div><p class="note">빨간 줄은 담당이 아직 확정되지 않은 수업이에요.</p>`;
 }
-const NAV=[['today','오늘'],['approve','승인함'],['branches','분점'],['attend','출결'],['students','학생'],['teachers','선생님'],['timetable','시간표'],['fees','수강료'],['health','점검']];
-let AP=null,APerr='',apSel={},fbDraft={},LOCK=null;// LOCK: 분점장(선생님) 로그인이면 그 선생님 id
+const NAV=[['today','오늘'],['approve','승인함'],['branches','담당별'],['attend','출결'],['students','학생'],['teachers','선생님'],['timetable','시간표'],['fees','수강료'],['health','점검']];
+let AP=null,APerr='',apSel={},fbDraft={},LOCK=null,FEE=false;// FEE: 수강료 금액은 원장님(본사)만
+const navOK=k=>!(LOCK&&k==='health')&&(FEE||!['fees','branches'].includes(k));// LOCK: 분점장(선생님) 로그인이면 그 선생님 id
 let H=null,Herr='',F={},Ferr={},fw={},MF=null,KT=null;// MF: 매쓰플랫 연결 안 된 학생, KT: 오늘 태블릿 출결
 const months=()=>{const t=M?M.today:new Date();return [-1,0,1].map(k=>{const d=new Date(t.getFullYear(),t.getMonth()+k,1);return dstr(d)})};
 const byCode=c=>Object.values(M.S).find(s=>s.c===c);
@@ -191,7 +192,7 @@ function vFees(){
  ${dr.slice().sort((a,b)=>(a.draft_amount==null)-(b.draft_amount==null)||String(a.student_code).localeCompare(b.student_code)).map(x=>{const s=M.S[x.student_id];return `<tr><td>${s?`<a href="#s-${s.id}">${esc(x.student_name)}</a>`:esc(x.student_name)}</td><td class="num">${x.draft_amount!=null?won(x.draft_amount):'<span class="pill r">계산 불가</span>'}</td><td class="sub">${esc(x.basis)}</td><td>${x.sibling?'형제할인':''}</td><td class="num">${x.adjustments?won(x.adjustments):''}</td></tr>`}).join('')}</tbody></table></div>
  <p class="note">초안은 아직 학부모님께 나가지 않아요. 결제선생과 한 달 이상 맞춰 본 뒤에 청구서로 씁니다.</p></section>`;
 }
-function watchFees(m){if(F[m]||fw[m])return;fw[m]=1;
+function watchFees(m){if(!FEE||F[m]||fw[m])return;fw[m]=1;
  Promise.all([api.rpc('fee_compare',{p_month:m}),api.rpc('invoice_draft',{p_month:m})]).then(([cmp,draft])=>{F[m]={cmp,draft};delete Ferr[m]}).catch(e=>{Ferr[m]=e&&e.status===404?'수강료 계산이 아직 준비되지 않았어요. 계산식이 올라오면 자동으로 보여요.':'수강료 자료를 읽지 못했어요.';setTimeout(()=>{delete fw[m]},60000)}).finally(()=>{const hh=location.hash;if(hh==='#branches'||hh==='#fees'||hh===''||hh==='#today'||hh==='#students')render()})}
 
 const FBS={drafted:'초안',in_review:'선생님 검수 중',held:'원장님 판단 필요',approved:'발송 대기',sending:'보내는 중',failed:'발송 실패',sent:'보냄',cancelled:'취소'};
@@ -247,8 +248,8 @@ function vBranches(){
  const grid=W.map(w=>H.map(h=>cnt(w,h)));const mx=Math.max(1,...grid.flat());
  const busy=new Set();W.forEach((w,i)=>H.forEach((h,j)=>{if(grid[i][j])busy.add(w)}));
  const empties=[];W.forEach((w,i)=>{if(!busy.has(w))return;H.forEach((h,j)=>{if(!grid[i][j])empties.push(`${WD[w]} ${h}시`)})});
- return `<h1>분점 성적표</h1><p class="note" style="margin-top:6px">분점 = 주담당 선생님. 수강료는 ${dr?`${+curM().slice(5,7)}월 초안 기준`:'초안을 읽는 중'}이에요.</p>
- <div class="scroll"><table class="cmp stack"><thead><tr><th>분점</th><th>학생</th><th>주간 수업</th><th>월 수강료</th><th>기록률</th><th>출결률</th><th>주의</th><th></th></tr></thead><tbody>
+ return `<h1>담당 선생님별 성적표</h1><p class="note" style="margin-top:6px">학생은 주담당 선생님 기준으로 묶었어요. 수강료는 ${dr?`${+curM().slice(5,7)}월 초안 기준`:'초안을 읽는 중'}이에요.</p>
+ <div class="scroll"><table class="cmp stack"><thead><tr><th>담당 선생님</th><th>학생</th><th>주간 수업</th><th>월 수강료</th><th>기록률</th><th>출결률</th><th>주의</th><th></th></tr></thead><tbody>
  ${rows.map(r=>`<tr class="${r.b===b?'sel':''}"><td><b>${esc(tl(r.b))}</b></td><td class="num">${r.n}명</td><td class="num">${Math.round(r.min/60)}시간</td><td><div style="display:flex;gap:8px;align-items:center"><div class="bar" style="flex:1"><i style="width:${(r.fee||0)/mxFee*100}%"></i></div>${r.fee!=null?won(r.fee):'-'}</div></td><td class="num">${r.rec!=null?r.rec+'%':'-'}${r.miss?` <span class="sub">(${r.miss}건 빔)</span>`:''}</td><td class="num">${r.ar!=null?r.ar+'%':'-'}</td><td class="num">${r.at?`<span class="pill r">${r.at}</span>`:0}</td><td><button class="btn sm" data-bsel="${r.b}">시간표 보기</button></td></tr>`).join('')}
  <tr><td><b>합계</b></td><td class="num">${rows.reduce((a,r)=>a+r.n,0)}명</td><td class="num">${Math.round(rows.reduce((a,r)=>a+r.min,0)/60)}시간</td><td class="num">${dr?won(rows.reduce((a,r)=>a+(r.fee||0),0)):'-'}</td><td></td><td></td><td></td><td></td></tr></tbody></table></div>
  <section class="sec"><h2>${esc(tl(b))} 요일·시간별 학생 수</h2><p class="note">진할수록 학생이 많아요. 수업하는 요일의 빈칸은 새 학생을 받을 수 있는 시간이에요.</p>
@@ -257,9 +258,9 @@ function vBranches(){
 }
 function render(){
  const ae=document.activeElement;if(ae&&ae.closest('#app')&&(ae.tagName==='TEXTAREA'||ae.closest('form')))return;
- const h=location.hash.slice(1)||'today';const sid=h.startsWith('s-')?h.slice(2):'';const v=sid?'students':(NAV.some(n=>n[0]===h)?h:'today');
+ const h=location.hash.slice(1)||'today';const sid=h.startsWith('s-')?h.slice(2):'';const v=sid?'students':(NAV.some(n=>n[0]===h)&&navOK(h)?h:'today');
  const apn=AP?AP.appr.length+AP.fb.filter(f=>f.status!=='approved'&&f.status!=='sending').length:0;
- $('nav').innerHTML=NAV.filter(n=>!LOCK||!['fees','health'].includes(n[0])).map(([k,l])=>`<a href="#${k}" class="${v===k?'on':''}">${l}${k==='approve'&&apn?`<span class="n">${apn}</span>`:''}</a>`).join('');
+ $('nav').innerHTML=NAV.filter(n=>navOK(n[0])).map(([k,l])=>`<a href="#${k}" class="${v===k?'on':''}">${l}${k==='approve'&&apn?`<span class="n">${apn}</span>`:''}</a>`).join('');
  if(!M)return;
  $('app').innerHTML=sid?vStudent(sid):{today:vToday,students:vStudents,teachers:vTeachers,timetable:vTime,fees:vFees,health:vHealth,approve:vApprove,attend:vAttend,branches:vBranches}[v]();
  if(v==='branches'&&!F[curM()])watchFees(curM());
@@ -267,8 +268,8 @@ function render(){
  const f=$('fresh');if(f)f.textContent=`${new Date(M.now).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}에 읽은 데이터 · 화면을 켜 두면 1분마다 새로 읽어요`;
 }
 function fillWho(){const w=$('who');
- if(LOCK&&M.T[LOCK]){st.who=LOCK;w.innerHTML=`<option value="${LOCK}">${esc(M.T[LOCK].label)} 분점</option>`;w.value=LOCK;w.disabled=true;return}
- w.disabled=false;w.innerHTML=`<option value="all">본사 · 전체</option>`+Object.keys(M.T).map(i=>`<option value="${i}">${esc(M.T[i].label)} 분점</option>`).join('');if(st.who!=='all'&&!M.T[st.who])st.who='all';w.value=st.who}
+ if(LOCK&&M.T[LOCK]){st.who=LOCK;w.innerHTML=`<option value="${LOCK}">${esc(M.T[LOCK].label)} 보기</option>`;w.value=LOCK;w.disabled=true;return}
+ w.disabled=false;w.innerHTML=`<option value="all">원장님 · 전체</option>`+Object.keys(M.T).map(i=>`<option value="${i}">${esc(M.T[i].label)} 보기</option>`).join('');if(st.who!=='all'&&!M.T[st.who])st.who='all';w.value=st.who}
 function apply(d){D=d;M=build(d);fillWho();if(!F[curM()])watchFees(curM());render();setLive(true)}
 $('who').addEventListener('change',e=>{st.who=e.target.value;save();render()});
 document.addEventListener('submit',e=>{const f=e.target.closest('form[data-cn]');if(!f)return;e.preventDefault();addCN(f)});
@@ -332,7 +333,7 @@ async function load(){if(loading||!sess)return;loading=true;setLive(true,'읽는
   if(Array.isArray(ACC)&&!ACC.length){setLive(false,'권한 없음');$('app').innerHTML=`<div class="brief"><h2>이 계정은 아직 학원에 연결되지 않았어요</h2><p>${esc(sess.email)} 로 로그인했어요. 초대된 이메일인지 확인해 주세요.</p></div>`;return}
   const a=ACC&&(ACC.find(x=>!x.branch_id&&['owner','hq_admin'].includes(x.role))||ACC[0]);if(a){$('acad').textContent=a.academy||'학원';$('scope').textContent=a.branch||'';
    // 본사 관리자가 아니면 자기(선생님) 분점만: my_access 의 teacher_id 사용
-   LOCK=['owner','hq_admin'].includes(a.role)&&!a.branch_id?null:(a.teacher_id||null)}
+   FEE=['owner','hq_admin'].includes(a.role)&&!a.branch_id;LOCK=FEE?null:(a.teacher_id||null)}
   const d=await api.rpc('dashboard_snapshot');
   try{localStorage.setItem('tw-app-cache',JSON.stringify(d))}catch(e){}
   apply(d);
