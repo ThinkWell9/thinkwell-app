@@ -321,10 +321,11 @@ const api={
  async get(path){const t=await tok();return req('/rest/v1/'+path,{headers:{...H0(),Authorization:'Bearer '+t}})},
 };
 function setLive(ok,msg){const l=$('live');if(!l)return;l.textContent=msg||(ok?'연결됨':'연결 안 됨');l.classList.toggle('off',!ok)}
-let lEmail='';
+let lEmail='';const IOSAPP=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
+const pend={get(){try{const p=JSON.parse(localStorage.getItem('tw-login-pending')||'null');return p&&Date.now()-p.t<3600000?p.e:''}catch(e){return ''}},set(e){try{e?localStorage.setItem('tw-login-pending',JSON.stringify({e,t:Date.now()})):localStorage.removeItem('tw-login-pending')}catch(x){}}};
 function showLogin(msg,step){$('shell').hidden=true;$('login').hidden=false;const code=step==='code';
  $('embox').hidden=code;$('codebox').hidden=!code;$('lbtn').textContent=code?'로그인':'로그인 메일 받기';$('back').hidden=!code;
- $('lform').dataset.step=code?'code':'email';$('lhelp').textContent=code?`${lEmail} 로 메일을 보냈어요. 메일의 '로그인' 링크를 누르거나, 메일에 있는 6자리 숫자를 아래에 넣어 주세요.`:'원장님 이메일을 넣으면 로그인 메일이 가요. 비밀번호는 없어요.';
+ $('lform').dataset.step=code?'code':'email';$('lhelp').textContent=code?(IOSAPP?`${lEmail} 로 메일을 보냈어요. 메일의 링크는 누르지 말고, 메일에 있는 숫자를 아래에 넣어 주세요. (홈 화면 앱은 링크로는 로그인이 안 돼요)`:`${lEmail} 로 메일을 보냈어요. 메일에 있는 숫자를 아래에 넣어 주세요. 메일의 링크를 눌러도 돼요.`):'원장님 이메일을 넣으면 로그인 메일이 가요. 비밀번호는 없어요.';$('havecode').hidden=code||!pend.get();
  $('lmsg').textContent=msg||'';if(code)setTimeout(()=>$('code').focus(),50)}
 function showShell(){$('login').hidden=true;$('shell').hidden=false;$('me').textContent=sess&&sess.email||''}
 let loading=false,pollT=null,hT=0,ACC=null;
@@ -359,15 +360,16 @@ function boot(){
  if(hp.get('access_token')){keep({access_token:hp.get('access_token'),refresh_token:hp.get('refresh_token'),expires_in:hp.get('expires_in')});history.replaceState(null,'',location.pathname);
   api.me().then(u=>{sess.email=u&&u.email||'';keep(sess)}).catch(()=>{}).finally(startApp);return}
  if(hp.get('error_description')){history.replaceState(null,'',location.pathname);showLogin('로그인 링크가 만료됐거나 이미 쓰였어요. 다시 받아 주세요.');return}
- if(!sess){showLogin();return}
+ if(!sess){const pe=pend.get();if(pe){lEmail=pe;showLogin('','code')}else showLogin();return}
  startApp()}
 $('lform').addEventListener('submit',async e=>{e.preventDefault();const m=$('lmsg');
  try{if($('lform').dataset.step==='code'){const c=$('code').value.replace(/\D/g,'');if(c.length<6){m.textContent='메일에 있는 6자리 숫자를 넣어 주세요.';return}
-   m.textContent='확인 중…';await api.verifyCode(lEmail,c);$('code').value='';startApp();return}
+   m.textContent='확인 중…';await api.verifyCode(lEmail,c);$('code').value='';pend.set('');startApp();return}
   lEmail=$('em').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(lEmail)){m.textContent='이메일 주소를 확인해 주세요.';return}
-  m.textContent='보내는 중…';await api.sendLink(lEmail);showLogin('','code')}
+  m.textContent='보내는 중…';await api.sendLink(lEmail);pend.set(lEmail);showLogin('','code')}
  catch(err){m.textContent=err.status===429?'잠시 뒤에 다시 시도해 주세요(메일은 1분에 한 번).':err.status===401||err.status===403?'숫자가 맞지 않거나 시간이 지났어요. 메일을 다시 받아 주세요.':'처리하지 못했어요: '+(err.message||'')}});
-$('back').addEventListener('click',()=>showLogin());
+$('back').addEventListener('click',()=>{pend.set('');showLogin()});
+$('havecode').addEventListener('click',()=>{lEmail=pend.get();if(lEmail)showLogin('','code')});
 $('out').addEventListener('click',async()=>{await api.logout();M=null;D=null;ACC=null;AP=null;$('app').innerHTML='';showLogin('로그아웃했어요.')});
 $('reload').addEventListener('click',refresh);
 

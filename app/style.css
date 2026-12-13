@@ -135,3 +135,5 @@ html,body{height:auto}
 .row .acts{flex:none}.row select.btn{max-width:9em}
 .cnf{display:flex;flex-direction:column;gap:8px;margin-top:12px}.cnrow{display:flex;flex-wrap:wrap;gap:8px}.cnf input,.cnf textarea{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);min-height:40px}.cnf input[name=fu]{flex:1;min-width:12em}
 .heat{border-collapse:collapse;min-width:420px;width:100%;font-variant-numeric:tabular-nums}.heat th,.heat td{border:1px solid var(--line);padding:8px 6px;text-align:center;font-size:15px}.heat th{font-weight:500;color:var(--mute)}.cmp tr.sel td{background:var(--pale)}
+
+.login input.code{font-size:28px;letter-spacing:.3em;text-align:center;padding:12px}

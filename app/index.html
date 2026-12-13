@@ -24,9 +24,10 @@
   <h1>로그인</h1>
   <p class="note" id="lhelp"></p>
   <label id="embox">이메일<input id="em" type="email" autocomplete="username" inputmode="email"></label>
-  <label id="codebox" hidden>6자리 숫자<input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]*"></label>
+  <label id="codebox" hidden>메일에 있는 숫자<input id="code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]*" placeholder="123456"></label>
   <button class="btn p" id="lbtn" type="submit">로그인 메일 받기</button>
   <button class="link" id="back" type="button" hidden>다른 이메일로</button>
+  <button class="link" id="havecode" type="button" hidden>이미 메일을 받았어요 · 숫자 넣기</button>
   <p class="err" id="lmsg" aria-live="polite"></p>
  </form>
 </section>
