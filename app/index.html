@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>씽크웰 관리</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#121212">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="씽크웰">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://yecraasvpagrnuymcnzk.supabase.co; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<section id="login" class="login" hidden>
+ <form id="lform" data-step="email" autocomplete="on">
+  <div class="brand" style="color:var(--ink)"><span class="tab">씽크웰</span>관리 프로그램</div>
+  <h1>로그인</h1>
+  <p class="note" id="lhelp"></p>
+  <label id="embox">이메일<input id="em" type="email" autocomplete="username" inputmode="email"></label>
+  <label id="codebox" hidden>6자리 숫자<input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]*"></label>
+  <button class="btn p" id="lbtn" type="submit">로그인 메일 받기</button>
+  <button class="link" id="back" type="button" hidden>다른 이메일로</button>
+  <p class="err" id="lmsg" aria-live="polite"></p>
+ </form>
+</section>
+<div id="shell" hidden>
+<header><div class="wrap">
+ <div class="brand"><span class="tab" id="acad">씽크웰</span><span id="scope" class="scope"></span> <span class="live off" id="live">연결 중</span></div>
+ <label class="who" for="who"><span class="lbl">보는 사람</span> <select id="who"><option value="all">본사 · 전체</option></select></label>
+ <div class="menu"><span id="me"></span><button id="reload" type="button" aria-label="새로 읽기">새로고침</button><button id="out" type="button">로그아웃</button></div>
+</div></header>
+<nav class="top"><div class="wrap" id="nav"></div></nav>
+<main class="wrap" id="app"><p>학원 자료를 읽는 중이에요…</p></main>
+</div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script src="sw-register.js"></script>
+</body>
+</html>
