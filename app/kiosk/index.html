@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://yecraasvpagrnuymcnzk.supabase.co; base-uri 'none'; form-action 'none'">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>출결</title>
+<link rel="stylesheet" href="kiosk.css">
+</head>
+<body>
+<header><span class="tab" id="logo">씽크웰</span><span id="clock">--:--</span><span id="net" class="net"></span></header>
+<main id="pad">
+  <h1>출결 번호 4자리를 눌러 주세요</h1>
+  <div class="dots" id="dots" aria-live="polite"><i></i><i></i><i></i><i></i></div>
+  <div class="keys" id="keys"></div>
+</main>
+<section id="result" class="result" hidden aria-live="assertive"><div class="mark" id="mark"></div><h2 id="rname"></h2><p id="rmsg"></p></section>
+<section id="setup" class="setup" hidden>
+  <h1>태블릿 처음 설정</h1>
+  <p>원장님이 만든 태블릿 전용 계정으로 한 번만 로그인하면 돼요.</p>
+  <label>이메일<input id="em" type="email" autocomplete="username"></label>
+  <label>비밀번호<input id="pw" type="password" autocomplete="current-password"></label>
+  <button id="login" class="big">로그인</button>
+  <button id="cancel" class="link">돌아가기</button>
+  <p id="smsg" class="err"></p>
+</section>
+<script src="config.js"></script>
+<script src="kiosk.js"></script>
+</body>
+</html>
