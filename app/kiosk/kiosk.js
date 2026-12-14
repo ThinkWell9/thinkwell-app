@@ -1,8 +1,8 @@
-// 입구 태블릿 출결: 번호 4자리 → Supabase RPC kiosk_tap(pin). 태블릿 전용(kiosk) 계정으로 로그인한 세션을 이 기기에만 보관.
+// 입구 태블릿 출결: 번호 4자리 → Supabase RPC kiosk_tap_device(기기 열쇠, pin). 계정·비밀번호 없음: 관리 앱 6자리 코드로 한 번 연결.
 (function () {
   var C = window.KIOSK_CONFIG || {};
   var $ = function (id) { return document.getElementById(id); };
-  var KEY = "tw-kiosk-session";
+  var KEY = "tw-kiosk-device";
   var sess = null, pin = "", busy = false, timer = null;
   try { sess = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
   $("logo").textContent = C.academy || "학원";
@@ -45,40 +45,25 @@
   $("result").addEventListener("click", reset);
   function shake() { var d = $("dots"); d.classList.remove("shake"); void d.offsetWidth; d.classList.add("shake"); }
 
-  // Supabase 인증
-  function hdr(extra) { var h = { apikey: C.anonKey, "Content-Type": "application/json" }; for (var k in extra) h[k] = extra[k]; return h; }
-  function saveSess(j) {
-    sess = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Date.now() + (j.expires_in || 3600) * 1000 };
-    try { localStorage.setItem(KEY, JSON.stringify(sess)); } catch (e) {}
+  // 기기 열쇠: 관리 앱 6자리 코드로 한 번 연결 → 이 패드에만 저장(만료 없음, 관리 앱에서 끊을 수 있음)
+  function hdr(extra) { var h = { apikey: C.anonKey, Authorization: "Bearer " + C.anonKey, "Content-Type": "application/json" }; for (var k in extra) h[k] = extra[k]; return h; }
+  function rpc(fn, body) {
+    return fetch(C.url + "/rest/v1/rpc/" + fn, { method: "POST", headers: hdr({}), body: JSON.stringify(body), credentials: "omit" })
+      .then(function (r) { return r.json().then(function (j) {
+        if (j && /not paired/.test(j.message || "")) throw { code: "no_session" };
+        if (!r.ok) throw { code: "server" };
+        return j; }); });
   }
-  function auth(body, grant) {
-    return fetch(C.url + "/auth/v1/token?grant_type=" + grant, { method: "POST", headers: hdr({}), body: JSON.stringify(body), credentials: "omit" })
-      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw j; saveSess(j); return sess; }); });
-  }
-  function token() {
-    if (!sess) return Promise.reject({ code: "no_session" });
-    if (Date.now() < sess.expires_at - 60000) return Promise.resolve(sess.access_token);
-    return auth({ refresh_token: sess.refresh_token }, "refresh_token").then(function (s) { return s.access_token; });
-  }
-  // 세션은 한 시간마다 미리 갱신(밤새 켜 둬도 끊기지 않게)
-  setInterval(function () { if (sess) token().catch(function () {}); }, 30 * 60000);
 
   function submit() {
     busy = true;
     var p = pin;
-    token().then(function (t) {
-      return fetch(C.url + "/rest/v1/rpc/kiosk_tap", { method: "POST", headers: hdr({ Authorization: "Bearer " + t }), body: JSON.stringify({ p_pin: p }), credentials: "omit" });
-    }).then(function (r) {
-      return r.json().then(function (j) {
-        if (r.status === 401 || r.status === 403 || (j && /kiosk login/.test(j.message || ""))) throw { code: "no_session" };
-        if (!r.ok) throw { code: "server" };
-        return j;
-      });
-    }).then(function (j) {
+    (sess && sess.token ? rpc("kiosk_tap_device", { p_token: sess.token, p_pin: p }) : Promise.reject({ code: "no_session" }))
+    .then(function (j) {
       if (j.ok) show(true, j.name ? mask(j.name) + " 학생" : "", (j.message || "") + (j.time ? " · " + j.time : ""));
       else { shake(); show(false, "", j.message || "다시 눌러 주세요"); }
     }).catch(function (e) {
-      if (e && e.code === "no_session") { sess = null; try { localStorage.removeItem(KEY); } catch (x) {} reset(); openSetup("로그인이 풀렸어요. 다시 로그인해 주세요."); return; }
+      if (e && e.code === "no_session") { sess = null; try { localStorage.removeItem(KEY); } catch (x) {} reset(); openSetup("연결이 끊겼어요. 관리 앱에서 새 코드를 받아 주세요."); return; }
       show(false, "", navigator.onLine ? "잠시 후 다시 눌러 주세요" : "인터넷 연결을 확인해 주세요");
     });
   }
@@ -89,12 +74,15 @@
   $("logo").addEventListener("click", function () { taps++; clearTimeout(tt); tt = setTimeout(function () { taps = 0; }, 800); if (taps >= 3) { taps = 0; openSetup(); } });
   $("cancel").addEventListener("click", function () { if (sess) $("setup").hidden = true; });
   $("login").addEventListener("click", function () {
-    var em = $("em").value.trim(), pw = $("pw").value;
-    if (!em || !pw) { $("smsg").textContent = "이메일과 비밀번호를 넣어 주세요."; return; }
-    $("smsg").textContent = "로그인 중…";
-    auth({ email: em, password: pw }, "password").then(function () {
-      $("pw").value = ""; $("setup").hidden = true; $("smsg").textContent = "";
-    }).catch(function (e) { $("smsg").textContent = "로그인하지 못했어요: " + ((e && (e.error_description || e.msg || e.message)) || "확인해 주세요"); });
+    var c = $("pc").value.replace(/[^0-9]/g, "");
+    if (c.length !== 6) { $("smsg").textContent = "6자리 숫자를 넣어 주세요."; return; }
+    $("smsg").textContent = "연결 중…";
+    rpc("kiosk_pair_claim", { p_code: c }).then(function (j) {
+      if (!j.ok) { $("smsg").textContent = j.message || "연결하지 못했어요."; return; }
+      sess = { token: j.token, name: j.name };
+      try { localStorage.setItem(KEY, JSON.stringify(sess)); } catch (e) {}
+      $("pc").value = ""; $("setup").hidden = true; $("smsg").textContent = "";
+    }).catch(function () { $("smsg").textContent = "연결하지 못했어요. 인터넷을 확인해 주세요."; });
   });
   if (!sess) openSetup();
 })();

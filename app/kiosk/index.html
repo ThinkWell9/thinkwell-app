@@ -20,11 +20,10 @@
 </main>
 <section id="result" class="result" hidden aria-live="assertive"><div class="mark" id="mark"></div><h2 id="rname"></h2><p id="rmsg"></p></section>
 <section id="setup" class="setup" hidden>
-  <h1>태블릿 처음 설정</h1>
-  <p>원장님이 만든 태블릿 전용 계정으로 한 번만 로그인하면 돼요.</p>
-  <label>이메일<input id="em" type="email" autocomplete="username"></label>
-  <label>비밀번호<input id="pw" type="password" autocomplete="current-password"></label>
-  <button id="login" class="big">로그인</button>
+  <h1>패드 연결</h1>
+  <p>관리 앱에서 '패드 연결'을 누르면 나오는 6자리 코드를 넣어 주세요. 한 번만 하면 돼요.</p>
+  <label>연결 코드<input id="pc" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off"></label>
+  <button id="login" class="big">연결</button>
   <button id="cancel" class="link">돌아가기</button>
   <p id="smsg" class="err"></p>
 </section>
