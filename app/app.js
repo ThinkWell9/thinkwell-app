@@ -150,9 +150,9 @@ function vTime(){
  return `<div class="shead"><h1>시간표</h1></div><div class="days">${[1,2,3,4,5,6,0].filter(w=>w&&1||cnt(0)).map(w=>`<button class="chip ${st.day===w?'on':''}" data-day="${w}">${WD[w]}${w===M.today.getDay()?'(오늘)':''} ${cnt(w)}</button>`).join('')}</div>
  <div class="tt" style="margin-top:12px">${Object.keys(by).sort().map(t=>`<div class="slot"><span class="time">${t}</span><div>${by[t].map(x=>`<a class="ch" href="#s-${x.sid}" style="border-color:${x.mainOk?'var(--sl)':'var(--red)'}"><b>${esc(M.S[x.sid].n)}</b><small>${esc(x.course)} · ${x.m}분 · ${esc(x.r||'')}</small><small>${staffTxt(x)}</small></a>`).join('')}</div></div>`).join('')||empty('이 날은 수업이 없어요.')}</div><p class="note">빨간 줄은 담당이 아직 확정되지 않은 수업이에요.</p>`;
 }
-const NAV=[['today','오늘'],['approve','승인함'],['branches','담당별'],['attend','출결'],['students','학생'],['teachers','선생님'],['timetable','시간표'],['fees','수강료'],['health','점검']];
+const NAV=[['today','오늘'],['approve','승인함'],['branches','담당별'],['attend','출결'],['students','학생'],['teachers','선생님'],['timetable','시간표'],['fees','수강료'],['health','점검'],['settings','설정']];
 let AP=null,APerr='',apSel={},fbDraft={},LOCK=null,FEE=false;// FEE: 수강료 금액은 원장님(본사)만
-const navOK=k=>!(LOCK&&k==='health')&&(FEE||!['fees','branches'].includes(k));// LOCK: 분점장(선생님) 로그인이면 그 선생님 id
+const navOK=k=>!(LOCK&&k==='health')&&(FEE||!['fees','branches','settings'].includes(k));// LOCK: 분점장(선생님) 로그인이면 그 선생님 id
 let H=null,Herr='',F={},Ferr={},fw={},MF=null,KT=null;// MF: 매쓰플랫 연결 안 된 학생, KT: 오늘 태블릿 출결
 const months=()=>{const t=M?M.today:new Date();return [-1,0,1].map(k=>{const d=new Date(t.getFullYear(),t.getMonth()+k,1);return dstr(d)})};
 const byCode=c=>Object.values(M.S).find(s=>s.c===c);
@@ -256,13 +256,22 @@ function vBranches(){
  <div class="scroll"><table class="heat"><thead><tr><th></th>${W.map(w=>`<th>${WD[w]}</th>`).join('')}</tr></thead><tbody>${H.map((h,j)=>`<tr><th>${h}시</th>${W.map((w,i)=>{const v=grid[i][j];return `<td style="background:${v?`color-mix(in srgb,var(--sl) ${Math.round(15+v/mx*70)}%,var(--bg))`:'transparent'};color:${v/mx>.6?'#fff':'inherit'}">${v||(busy.has(w)?'<span class="sub">빈</span>':'')}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>
  ${empties.length?`<p>수업하는 요일 중 빈 시간 <b>${empties.length}칸</b>: ${esc(empties.slice(0,12).join(', '))}${empties.length>12?' …':''}</p>`:''}</section>`;
 }
+let KD=null,KDerr='',PAIR=null;// 패드: 연결 목록, 새 연결 코드
+function vSettings(){if(KD===null&&!KDerr)loadKD();
+ const hm=t=>{const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+ const live=(KD||[]).filter(x=>!x.revoked_at);
+ return `<h1>설정</h1>
+ <section class="sec"><h2>입구 패드 연결</h2><p class="note">패드에서 출결 화면(주소 끝 /kiosk/)을 열고, 아래 버튼으로 받은 6자리를 패드에 누르면 연결돼요. 패드에는 로그인이 필요 없어요.</p>
+ ${PAIR&&Date.now()<PAIR.until?`<div class="paircode" aria-live="polite"><b>${esc(PAIR.code)}</b><span>${esc(PAIR.name)} · ${hm(PAIR.until)}까지 (10분)</span></div>`:''}
+ <form class="acts" data-pair="1"><input name="pname" value="입구 패드${live.length+1}" maxlength="40" aria-label="패드 이름" style="font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;min-height:44px"><button class="btn p" type="submit">패드 연결 코드 받기</button></form></section>
+ <section class="sec"><h2>연결된 패드 ${live.length}대</h2>${KD===null?empty(KDerr||'읽는 중…'):live.map(x=>`<div class="row"><div class="main"><b>${esc(x.name)}</b><div class="sub">연결 ${hm(x.created_at)} · 마지막 사용 ${x.last_seen_at?hm(x.last_seen_at):'아직 없음'}</div></div><button class="btn sm" data-kdoff="${x.id}">연결 끊기</button></div>`).join('')||empty('아직 연결된 패드가 없어요.')}</section>`}
 function render(){
  const ae=document.activeElement;if(ae&&ae.closest('#app')&&(ae.tagName==='TEXTAREA'||ae.closest('form')))return;
  const h=location.hash.slice(1)||'today';const sid=h.startsWith('s-')?h.slice(2):'';const v=sid?'students':(NAV.some(n=>n[0]===h)&&navOK(h)?h:'today');
  const apn=AP?AP.appr.length+AP.fb.filter(f=>f.status!=='approved'&&f.status!=='sending').length:0;
  $('nav').innerHTML=NAV.filter(n=>navOK(n[0])).map(([k,l])=>`<a href="#${k}" class="${v===k?'on':''}">${l}${k==='approve'&&apn?`<span class="n">${apn}</span>`:''}</a>`).join('');
  if(!M)return;
- $('app').innerHTML=sid?vStudent(sid):{today:vToday,students:vStudents,teachers:vTeachers,timetable:vTime,fees:vFees,health:vHealth,approve:vApprove,attend:vAttend,branches:vBranches}[v]();
+ $('app').innerHTML=sid?vStudent(sid):{today:vToday,students:vStudents,teachers:vTeachers,timetable:vTime,fees:vFees,health:vHealth,settings:vSettings,approve:vApprove,attend:vAttend,branches:vBranches}[v]();
  if(v==='branches'&&!F[curM()])watchFees(curM());
  if(v==='fees'&&st.fm)watchFees(st.fm);
  const f=$('fresh');if(f)f.textContent=`${new Date(M.now).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}에 읽은 데이터 · 화면을 켜 두면 1분마다 새로 읽어요`;
@@ -372,6 +381,12 @@ $('back').addEventListener('click',()=>{pend.set('');showLogin()});
 $('havecode').addEventListener('click',()=>{lEmail=pend.get();if(lEmail)showLogin('','code')});
 $('out').addEventListener('click',async()=>{await api.logout();M=null;D=null;ACC=null;AP=null;$('app').innerHTML='';showLogin('로그아웃했어요.')});
 $('reload').addEventListener('click',refresh);
+function loadKD(){KDerr='';api.rpc('kiosk_devices_list').then(r=>{KD=r||[]}).catch(()=>{KD=null;KDerr='패드 목록을 읽지 못했어요.'}).finally(()=>{if(location.hash==='#settings')render()})}
+document.addEventListener('submit',async e=>{const f=e.target.closest('form[data-pair]');if(!f)return;e.preventDefault();const name=f.querySelector('[name=pname]').value.trim()||'입구 패드';
+ try{const r=await api.rpc('kiosk_pair_start',{p_name:name});PAIR={code:r.code,name,until:Date.now()+(r.expires_in_min||10)*60000};document.activeElement&&document.activeElement.blur();render();setTimeout(()=>{KD=null;loadKD()},60000)}
+ catch(err){toast(err.message&&!/^HTTP/.test(err.message)?err.message:'코드를 받지 못했어요')}});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-kdoff]');if(!b)return;b.disabled=true;
+ try{await api.rpc('kiosk_device_revoke',{p_id:b.dataset.kdoff});toast('연결을 끊었어요');KD=null;loadKD()}catch(err){b.disabled=false;toast('끊지 못했어요')}});
 
 async function loadAp(){try{const since=new Date(Date.now()-3*864e5).toISOString();
  const [appr,fb,sent]=await Promise.all([api.get('approvals?status=eq.pending&order=created_at.desc&select=id,kind,title,body,payload,created_at'),

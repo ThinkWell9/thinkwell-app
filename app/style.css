@@ -137,3 +137,4 @@ html,body{height:auto}
 .heat{border-collapse:collapse;min-width:420px;width:100%;font-variant-numeric:tabular-nums}.heat th,.heat td{border:1px solid var(--line);padding:8px 6px;text-align:center;font-size:15px}.heat th{font-weight:500;color:var(--mute)}.cmp tr.sel td{background:var(--pale)}
 
 .login input.code{font-size:28px;letter-spacing:.3em;text-align:center;padding:12px}
+.paircode{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin:12px 0;padding:16px 20px;border:2px solid var(--ink);border-radius:12px}.paircode b{font-size:56px;letter-spacing:.18em;font-variant-numeric:tabular-nums;line-height:1.1}
